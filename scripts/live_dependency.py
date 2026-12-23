@@ -43,6 +43,12 @@ def verify_fixture(path, approval):
         raise lab.LabError("unreviewed static fixture, no apply")
     return actual
 
+def command_args(gateway, args):
+    """Gateway options belong to the CLI, never to the workload after '--'."""
+    args=list(args)
+    i=args.index("--") if "--" in args else len(args)
+    return ["openshell",*args[:i],"-g",gateway,*args[i:]]
+
 class Exercise:
     def __init__(self,args):
         self.args=args
@@ -50,7 +56,7 @@ class Exercise:
         self.created=False
 
     def call(self,*args,check=True,timeout=75,stdin=None):
-        cmd=["openshell",*args,"-g",self.args.gateway]
+        cmd=command_args(self.args.gateway,args)
         try:
             p=subprocess.run(cmd,capture_output=True,text=True,timeout=timeout,input=stdin)
         except subprocess.TimeoutExpired as exc:

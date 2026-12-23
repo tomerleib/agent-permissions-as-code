@@ -9,6 +9,11 @@ import dependency_evidence as dep
 import lab
 
 class LiveDependencyTests(unittest.TestCase):
+    def test_gateway_flag_never_leaks_into_workload(self):
+        cmd=live.command_args("apac-ci",["sandbox","exec","-n","lab","--","/usr/bin/sha256sum","/tmp/file"])
+        self.assertEqual(cmd[cmd.index("--")+1:],["/usr/bin/sha256sum","/tmp/file"])
+        self.assertEqual(cmd[cmd.index("-g")+1],"apac-ci")
+
     def test_reviewed_fixture(self):
         self.assertEqual(live.verify_fixture(dep.POLICY_DIR/"narrow.yaml",live.FIXTURE_SHA),live.FIXTURE_SHA)
 
