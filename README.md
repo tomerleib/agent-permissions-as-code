@@ -39,7 +39,7 @@ The local exercise updates a simulated state file, not a running sandbox.
 
 OpenShell runtime is pinned to **0.1.12** (published Linux Docker driver); prover to **0.1.14**.
 
-[Successful CI run](https://github.com/tomerleib/agent-permissions-as-code/actions/runs/51442250564) · [Successful runtime run](https://github.com/tomerleib/agent-permissions-as-code/actions/runs/51442250634) · [Logs](evidence/HOSTED-CI.md)
+[Successful CI run](https://github.com/tomerleib/agent-permissions-as-code/actions/runs/51445558387) · [Successful runtime run](https://github.com/tomerleib/agent-permissions-as-code/actions/runs/51445558382) · [Logs](evidence/HOSTED-CI.md)
 
 ## Files
 
