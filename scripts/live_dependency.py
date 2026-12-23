@@ -89,9 +89,10 @@ class Exercise:
     def get(self,url,expected,name):
         prior=set(self.logs())
         started=time.perf_counter()
-        p=self.exec(CURL,"-q","--proto","=https","--max-redirs","0","--max-time","25",
-                   "--max-filesize","2097152","--silent","--show-error","--output",TMP,
-                   "--write-out","%{http_code}",url,check=False)
+        # Call a fixed image-local script with a single simple selector. This avoids
+        # relying on CLI relay shell serialization of multi-option curl argv.
+        case={dep.METADATA_URL:"metadata",dep.ARTIFACT_URL:"wheel",BROAD_TEST_URL:"broader"}[url]
+        p=self.exec("/usr/local/bin/apac-fetch",case,check=False)
         ms=(time.perf_counter()-started)*1000
         status=p.stdout.strip()
         self.save(f"{name}-curl.json",{"returncode":p.returncode,"http_status":status,
