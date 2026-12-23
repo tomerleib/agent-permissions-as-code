@@ -9,7 +9,7 @@ Agent needs dependency → OpenShell blocks it → agent asks for access
         → reviewer checks exact rule → permission reloads → agent resumes
 ```
 
-- **[Run the real local-model demo](https://github.com/tomerleib/agent-permissions-as-code/actions/workflows/local-agent.yml):** no API key. Qwen selects tools inside OpenShell; a separate reviewer applies one pre-approved CI fixture. [Verified run](https://github.com/tomerleib/agent-permissions-as-code/actions/runs/51457052302).
+- **[Run the real local-model demo](https://github.com/tomerleib/agent-permissions-as-code/actions/workflows/local-agent.yml):** no API key. Qwen selects tools inside OpenShell; a separate reviewer applies one pre-approved CI fixture. [Verified run](https://github.com/tomerleib/agent-permissions-as-code/actions/runs/51457488423).
 - [Interactive OpenCode demo](agent-demo/README.md): requires a free-model API key; image/build preflight passed, model session not yet verified.
 - Runtime test below: independent deterministic OpenShell enforcement checks.
 
@@ -54,7 +54,7 @@ The local exercise updates a simulated state file, not a running sandbox.
 
 OpenShell runtime is pinned to **0.1.12** (published Linux Docker driver); prover to **0.1.14**.
 
-[Successful CI run](https://github.com/tomerleib/agent-permissions-as-code/actions/runs/51445558387) · [Successful runtime run](https://github.com/tomerleib/agent-permissions-as-code/actions/runs/51445558382) · [Logs](evidence/HOSTED-CI.md)
+[Successful CI run](https://github.com/tomerleib/agent-permissions-as-code/actions/runs/51457488398) · [Successful runtime run](https://github.com/tomerleib/agent-permissions-as-code/actions/runs/51457488573) · [Logs](evidence/HOSTED-CI.md)
 
 ## Files
 
