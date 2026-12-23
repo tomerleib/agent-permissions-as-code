@@ -125,7 +125,7 @@ class Exercise:
         self.call("policy","lint",str(dep.POLICY_DIR/"initial.yaml"))
         self.call("sandbox","create","--name",self.name,"--from",self.args.image,
                   "--policy",str(dep.POLICY_DIR/"initial.yaml"),"--no-auto-providers",
-                  "--approval-mode","manual","--detach","--","/usr/bin/sleep","900",timeout=240)
+                  "--approval-mode","manual","--detach",timeout=240)
         self.created=True
         # Read actual sandbox state before any curl claim. Detach can return
         # during provisioning; an Error phase is never treated as network denial.
@@ -241,6 +241,16 @@ def main():
             # Only trusted lab workload, no user credentials; retain errors.
             with (exercise.args.out/"sandbox-diagnostics.txt").open("w") as report:
                 report.write("\n".join(line for line in (logs.stdout+"\n"+logs.stderr).splitlines() if any(word in line.lower() for word in ("error","failed","fatal","panic")))[:12000])
+            # Inspect only disposable lab containers before deletion. No code is
+            # executed inside a container via Docker, only native diagnostics.
+            listing=subprocess.run(["docker","ps","-a","--format","{{.ID}} {{.Names}}"],capture_output=True,text=True)
+            for row in listing.stdout.splitlines():
+                if exercise.name not in row:
+                    continue
+                container=row.split()[0]
+                diagnostics=subprocess.run(["docker","logs","--tail","100",container],capture_output=True,text=True)
+                with (exercise.args.out/"sandbox-diagnostics.txt").open("a") as report:
+                    report.write("\n"+row+"\n"+"\n".join(line for line in (diagnostics.stdout+"\n"+diagnostics.stderr).splitlines() if any(word in line.lower() for word in ("error","failed","fatal","panic","denied","landlock","seccomp")))[:12000])
             exercise.call("sandbox","delete",exercise.name,check=False)
 if __name__=="__main__":
     raise SystemExit(main())
