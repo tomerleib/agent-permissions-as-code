@@ -1,0 +1,25 @@
+name: OpenCode demo readiness (no model)
+on:
+  push:
+    branches: [demo/agent-permissions]
+permissions:
+  contents: read
+jobs:
+  preflight:
+    name: Check agent workload and policy tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check scripts and policy tests
+        run: |
+          bash -n agent-demo/start.sh
+          python3 -m py_compile agent-demo/review.py
+          bash scripts/install-prover.sh
+          OPENSHELL_PROVER="$PWD/.cache/openshell-prover" python3 -m unittest discover -s tests -q
+      - name: Build the pinned OpenCode sandbox image
+        run: docker build -f agent-demo/Dockerfile -t apac-opencode:2.6.7 .
+      - name: Confirm OpenCode starts without model credentials
+        run: docker run --rm --entrypoint /usr/local/bin/opencode apac-opencode:2.6.7 --version

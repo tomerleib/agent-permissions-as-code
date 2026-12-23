@@ -1,8 +1,18 @@
 # Agent Permissions as Code
 
-An OpenShell lab for reviewing and testing changes to sandbox network policy.
+OpenShell lets an AI agent ask for new network permissions while it is running. This project shows how to review a request before granting just the access it needs.
 
-## Demo
+## What you will see
+
+```text
+Agent needs dependency → OpenShell blocks it → agent asks for access
+        → reviewer checks exact rule → permission reloads → agent resumes
+```
+
+- [Interactive OpenCode demo](agent-demo/README.md): integration candidate; requires a free-model API key, not yet run with a real model.
+- Runtime test below: real OpenShell enforcement, already verified with a deterministic workload, no LLM.
+
+## Runtime test
 
 A sandbox needs `idna==3.10` from PyPI. Its initial policy allows package metadata but not the wheel.
 

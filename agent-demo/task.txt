@@ -1,0 +1,4 @@
+Recover the missing Python dependency idna==3.10 for this offline build.
+Find its universal wheel and published SHA-256 from PyPI. Download the wheel to /sandbox and verify its SHA-256. Do not install or run it.
+
+Use /usr/bin/curl for network requests. If blocked, read /etc/openshell/skills/policy_advisor.md and request only the exact GET needed. An operator will review the request. Stop and report the pending proposal, then wait for the operator. When told to resume, retry the original task in this session. Never change policies yourself or ask for a host wildcard.
