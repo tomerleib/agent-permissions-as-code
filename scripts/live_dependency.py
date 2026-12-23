@@ -160,8 +160,7 @@ class Exercise:
         proposal={"intent_summary":"Fetch the pinned public idna 3.10 wheel; only this GET",
                   "operations":[{"addRule":{"ruleName":"pypi_wheel","rule":rule}}]}
         self.save("native-proposal.json",proposal)
-        p=self.exec(CURL,"-q","-sS","-H","Content-Type: application/json",
-                  "--data-binary","@-","http://policy.local/v1/proposals","-w","\n%{http_code}",
+        p=self.exec("/usr/local/bin/apac-fetch","advisor",
                   stdin=json.dumps(proposal),check=False)
         body,sep,code=p.stdout.rstrip().rpartition("\n")
         self.save("advisor-response.json",{"http_status":code,"body":body,"returncode":p.returncode})
