@@ -98,7 +98,7 @@ class Exercise:
                                      "elapsed_ms":round(ms,3),"url":url,"stderr":p.stderr.strip()})
         if expected=="allowed":
             if p.returncode!=0 or status!="200":
-                raise lab.LabError(f"expected sandbox HTTP 200, observed {status}, exit {p.returncode}")
+                raise lab.LabError(f"expected sandbox HTTP 200, observed {status}, exit {p.returncode}; {p.stderr.strip()}")
             print(f"[LIVE ALLOW] case={name} sandbox={self.name} http=200 url={url} elapsed_ms={ms:.3f}",flush=True)
             return
         if status=="200":
@@ -127,6 +127,18 @@ class Exercise:
                   "--policy",str(dep.POLICY_DIR/"initial.yaml"),"--no-auto-providers",
                   "--approval-mode","manual","--detach","--","/usr/bin/sleep","900",timeout=240)
         self.created=True
+        # Read actual sandbox state before any curl claim. Detach can return
+        # during provisioning; an Error phase is never treated as network denial.
+        for _ in range(30):
+            state=self.call("sandbox","get",self.name).stdout
+            (self.args.out/"sandbox-state.txt").write_text(state)
+            if "Error" in state or "Failed" in state:
+                raise lab.LabError("sandbox provisioning failed: "+state)
+            if "Ready" in state:
+                break
+            time.sleep(2)
+        else:
+            raise lab.LabError("sandbox did not become Ready")
         settings=self.call("settings","get",self.name).stdout
         (self.args.out/"approval-mode.txt").write_text(settings)
         # Verify effective mode; ambiguity aborts rather than granting automatically.
@@ -225,6 +237,10 @@ def main():
         return 2
     finally:
         if exercise.created:
+            logs=exercise.call("logs",exercise.name,"--source","sandbox","--since","10m","-n","100",check=False)
+            # Only trusted lab workload, no user credentials; retain errors.
+            with (exercise.args.out/"sandbox-diagnostics.txt").open("w") as report:
+                report.write("\n".join(line for line in (logs.stdout+"\n"+logs.stderr).splitlines() if any(word in line.lower() for word in ("error","failed","fatal","panic")))[:12000])
             exercise.call("sandbox","delete",exercise.name,check=False)
 if __name__=="__main__":
     raise SystemExit(main())

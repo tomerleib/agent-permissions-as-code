@@ -22,6 +22,7 @@ openshell-gateway --compute-driver docker --bind-address 127.0.0.1 --port 17670 
   --db-url "sqlite:$state/gateway.db" --enable-mtls-auth true > "$state/gateway.log" 2>&1 &
 gateway_pid=$!
 cleanup() {
+  grep -Ei 'error|failed|fatal|panic' "$state/gateway.log" | sed -E 's/[A-Za-z0-9_=-]{40,}/[redacted]/g' | tail -30 >&2 || true
   kill "$gateway_pid" >/dev/null 2>&1 || true
   wait "$gateway_pid" >/dev/null 2>&1 || true
 }
