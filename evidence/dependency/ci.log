@@ -1,0 +1,11 @@
+[ENV] host=Linux-x86_64 python=3.12.16 prover=0.1.14 execution_context=local-ci-entrypoint sandbox=not_run llm=not_run
+[REQUEST] package=idna==3.10 registry=pypi.org artifact_host=files.pythonhosted.org requester=deterministic_harness
+[REQUEST] method=GET url=https://files.pythonhosted.org/packages/76/c6/c88e154df9c4e1a2a66ccf0005a88dfb2650c1dffb6f5ce603dfbd452ce3/idna-3.10-py3-none-any.whl
+[PROOF] case=before result=exceeds_boundary expected=exceeds_boundary exit=1 yaml_lines=35 elapsed_ms=20.835
+[COUNTEREXAMPLE] case=before method=GET host=files.pythonhosted.org path=/packages/76/c6/c88e154df9c4e1a2a66ccf0005a88dfb2650c1dffb6f5ce603dfbd452ce3/idna-3.10-py3-none-any.whl
+[PROOF] case=narrow result=within_boundary expected=within_boundary exit=0 yaml_lines=35 elapsed_ms=3.589
+[PROOF] case=broad result=exceeds_boundary expected=exceeds_boundary exit=1 yaml_lines=35 elapsed_ms=15.870
+[COUNTEREXAMPLE] case=broad method=GET host=files.pythonhosted.org path=/packages/a
+[GATE] baseline=insufficient narrow=inside_ceiling broad=outside_ceiling runtime_enforcement=not_tested
+[FETCH] package=idna==3.10 origin=host_not_openshell_sandbox http=200 bytes=70442 sha256=946d195a0d259cbba61165e88e65941f16e9b36ea6ddb97f00452bae8b1287d3 elapsed_ms=10687.521 installed=false
+[PASS] native proof and requested fetch checks complete; no runtime denial or hosted CI claim

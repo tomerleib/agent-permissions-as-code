@@ -1,0 +1,6 @@
+{
+  "method": "GET",
+  "name": "metrics-read",
+  "path": "/metrics",
+  "reason": "The synthetic incident requires reading latency metrics."
+}

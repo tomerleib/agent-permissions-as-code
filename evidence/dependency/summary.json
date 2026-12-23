@@ -1,0 +1,63 @@
+{
+  "recorded_utc": "2026-12-23T20:10:00.426989+00:00",
+  "prover": "openshell-prover 0.1.14",
+  "execution_context": "local-ci-entrypoint",
+  "sandbox_executed": false,
+  "llm_executed": false,
+  "package": "idna==3.10",
+  "proofs": {
+    "before": {
+      "result": "exceeds_boundary",
+      "elapsed_ms": 20.835,
+      "yaml_lines": 35,
+      "counterexample": {
+        "domain": "network",
+        "binary": null,
+        "ancestor_binary": null,
+        "binary_identity_required": false,
+        "host": "files.pythonhosted.org",
+        "destination_ip": "8.8.8.8",
+        "trusted_gateway": false,
+        "port": 443,
+        "protocol": "rest",
+        "method": "GET",
+        "path": "/packages/76/c6/c88e154df9c4e1a2a66ccf0005a88dfb2650c1dffb6f5ce603dfbd452ce3/idna-3.10-py3-none-any.whl"
+      }
+    },
+    "narrow": {
+      "result": "within_boundary",
+      "elapsed_ms": 3.589,
+      "yaml_lines": 35
+    },
+    "broad": {
+      "result": "exceeds_boundary",
+      "elapsed_ms": 15.87,
+      "yaml_lines": 35,
+      "counterexample": {
+        "domain": "network",
+        "binary": null,
+        "ancestor_binary": null,
+        "binary_identity_required": false,
+        "host": "files.pythonhosted.org",
+        "destination_ip": "8.8.8.8",
+        "trusted_gateway": false,
+        "port": 443,
+        "protocol": "rest",
+        "method": "GET",
+        "path": "/packages/a"
+      }
+    }
+  },
+  "fetch": {
+    "package": "idna==3.10",
+    "metadata_url": "https://pypi.org/pypi/idna/3.10/json",
+    "artifact_url": "https://files.pythonhosted.org/packages/76/c6/c88e154df9c4e1a2a66ccf0005a88dfb2650c1dffb6f5ce603dfbd452ce3/idna-3.10-py3-none-any.whl",
+    "sha256": "946d195a0d259cbba61165e88e65941f16e9b36ea6ddb97f00452bae8b1287d3",
+    "bytes": 70442,
+    "metadata_elapsed_ms": 3451.398,
+    "wheel_elapsed_ms": 10687.521,
+    "installed": false,
+    "executed": false,
+    "network_origin": "host_not_openshell_sandbox"
+  }
+}

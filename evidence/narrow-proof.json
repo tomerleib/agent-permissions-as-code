@@ -1,0 +1,27 @@
+{
+  "check": "boundary",
+  "counterexample": null,
+  "coverage": {
+    "domains": [
+      "filesystem",
+      "network_l4",
+      "network_rest",
+      "process",
+      "landlock"
+    ]
+  },
+  "engine": "openshell-prover",
+  "exit_code": 0,
+  "manifest": {
+    "base_sha256": "828e726eb7d0f185d2066d7fe8b0e68434595b43a63f3cf6ee38e1f0ff0868ff",
+    "boundary_sha256": "513486be50c0766e593dcb516e1f690d69dfba10cc376fc19ac5a86ab35d231d",
+    "candidate_sha256": "513486be50c0766e593dcb516e1f690d69dfba10cc376fc19ac5a86ab35d231d",
+    "proposal_sha256": "f554fa3a54da46e6f3b705c3e3e6b8edb825bf2f9fcbf6dba4b0668aec811ae4"
+  },
+  "prover_version": "0.1.14",
+  "reason": null,
+  "reason_code": null,
+  "result": "within_boundary",
+  "schema_version": 1,
+  "version": "0.1.14"
+}

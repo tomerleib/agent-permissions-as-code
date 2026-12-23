@@ -1,0 +1,39 @@
+{
+  "check": "boundary",
+  "counterexample": {
+    "ancestor_binary": null,
+    "binary": null,
+    "binary_identity_required": false,
+    "destination_ip": "0:0:0:8::",
+    "domain": "network",
+    "host": "host.openshell.internal",
+    "method": "POST",
+    "path": "/deploy",
+    "port": 18080,
+    "protocol": "rest",
+    "trusted_gateway": false
+  },
+  "coverage": {
+    "domains": [
+      "filesystem",
+      "network_l4",
+      "network_rest",
+      "process",
+      "landlock"
+    ]
+  },
+  "engine": "openshell-prover",
+  "exit_code": 1,
+  "manifest": {
+    "base_sha256": "828e726eb7d0f185d2066d7fe8b0e68434595b43a63f3cf6ee38e1f0ff0868ff",
+    "boundary_sha256": "513486be50c0766e593dcb516e1f690d69dfba10cc376fc19ac5a86ab35d231d",
+    "candidate_sha256": "06200672b14d9c1bfe9f64501d2f023f0fd86853ea0e398ea8099cdb0a016694",
+    "proposal_sha256": "4ace3737447355e78e0fb9f5533de76aa982c0a069b1677045e2e7cbbd669302"
+  },
+  "prover_version": "0.1.14",
+  "reason": null,
+  "reason_code": null,
+  "result": "exceeds_boundary",
+  "schema_version": 1,
+  "version": "0.1.14"
+}

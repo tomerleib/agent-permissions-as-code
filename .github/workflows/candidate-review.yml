@@ -1,0 +1,43 @@
+# Educational review check. No deployment credentials, no auto-apply.
+# In production enforce approved, independently maintained required workflows.
+name: Candidate policy review
+on:
+  pull_request:
+    paths:
+      - 'changes/candidate.yaml'
+      - 'policies/**'
+      - 'lab.py'
+      - 'scripts/**'
+      - '.github/workflows/**'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout base revision (trusted lab checker and ceiling)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read candidate blob from the exact PR head; do not execute PR code
+        env:
+          PR_NUMBER: ${{ github.event.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]
+          [[ "$HEAD_SHA" =~ ^[a-f0-9]{40}$ ]]
+          git fetch --no-tags --depth=1 origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          mkdir -p .lab
+          git show "FETCH_HEAD:changes/candidate.yaml" > .lab/pr-candidate.yaml
+      - name: Prove proposed policy against the base revision ceiling
+        run: |
+          bash scripts/install-prover.sh
+          OPENSHELL_PROVER="$PWD/.cache/openshell-prover" python scripts/review_policy.py .lab/pr-candidate.yaml
