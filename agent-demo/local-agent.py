@@ -21,8 +21,9 @@ def choose(observation, actions):
                         "-t", "2", "--temp", "0", "--grammar", grammar, "--no-display-prompt",
                         "--no-conversation", "--color", "off"], cwd="/sandbox",
                        text=True, capture_output=True, timeout=90)
-    answer = p.stdout.strip()
-    print(f"MODEL observation={observation!r} choices={actions} raw={answer!r}", flush=True)
+    raw = p.stdout.strip()
+    print(f"MODEL observation={observation!r} choices={actions} raw={raw!r}", flush=True)
+    answer = raw.removesuffix(" [end of text]").strip()
     if p.returncode or answer not in actions or answer == "stop":
         raise RuntimeError(f"model did not select a usable tool: {p.stderr[-800:]}")
     return answer
