@@ -73,7 +73,7 @@ The five coverage domains are filesystem, L4 networking, REST networking, proces
 
 ## Case study: dependency download with real measured evidence
 
-See [docs/DEPENDENCY.md](docs/DEPENDENCY.md). It demonstrates a pinned public PyPI package, exact metadata/artifact network permissions, an actual native proof and a checksum-verified **host-side** download. Captured local CI output and evidence are in `evidence/dependency/`. The workflow also runs this entrypoint. This is not evidence of a live OpenShell agent denial or a hosted GitHub run.
+See [docs/DEPENDENCY.md](docs/DEPENDENCY.md). It demonstrates a pinned public PyPI package, exact metadata/artifact network permissions, an actual native proof and a checksum-verified **host-side** download. Captured local CI output and evidence are in `evidence/dependency/`. The workflow also runs this entrypoint. The actual native hosted checks passed (see [evidence/HOSTED-CI.md](evidence/HOSTED-CI.md)); this is not evidence of live OpenShell agent denial.
 
 ## 3. Inspect the process step by step
 
@@ -97,7 +97,7 @@ This demonstrates review and application to **local simulated policy state only*
 
 ## Live sandbox in GitHub Actions
 
-The additional `Live OpenShell dependency sandbox` workflow runs only on the trusted main branch of a disposable GitHub-hosted runner. It provisions a release-matched mTLS OpenShell gateway, denies the pinned wheel in a real sandbox, requests its exact permission through the native Advisor, proves the narrow scope and rejects a broader candidate, deliberately applies a pre-reviewed static fixture, and retries. It verifies real denial events, effective-policy readback and the SHA-256 of the wheel inside the sandbox. No LLM, API key, or package installation is used. The workflow is configured, but not yet verified in a hosted run.
+The additional `Live OpenShell dependency sandbox` workflow runs only on the trusted main branch of a disposable GitHub-hosted runner. It provisions a release-matched mTLS OpenShell gateway, denies the pinned wheel in a real sandbox, requests its exact permission through the native Advisor, proves the narrow scope and rejects a broader candidate, deliberately applies a pre-reviewed static fixture, and retries. It verifies real denial events, effective-policy readback and the SHA-256 of the wheel inside the sandbox. No LLM, API key, or package installation is used. The first live run failed on the missing upstream v0.1.14 Docker driver. The runtime now pins v0.1.12, which includes that official driver, while the standalone prover remains v0.1.14. See the hosted notes for results.
 
 The fixed fixture approval is encoded in the trusted workflow and restricted to this one known public read. It is **not** a live human click, a general approval service or permission for arbitrary agent requests. For the interactive review track see the original local lab. The gateway is dedicated to this run, no external credentials or user files are passed to the workload, and the runtime images are pinned by immutable digest. See [hosted-run notes](docs/HOSTED.md).
 
