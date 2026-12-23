@@ -27,7 +27,7 @@ A sandbox needs `idna==3.10` from PyPI. Its initial policy allows package metada
 4. The workflow applies the pre-approved fixture and checks the effective policy.
 5. The wheel downloads, its SHA-256 matches, and unrelated paths still return 403.
 
-## Run locally
+## Run policy checks locally
 
 Python 3.10+, curl, and a supported OpenShell prover platform (Linux or Apple Silicon).
 
@@ -48,6 +48,7 @@ The local exercise updates a simulated state file, not a running sandbox.
 
 ## GitHub Actions
 
+- `local-agent.yml`: real local-model agent, permission request, review and resume.
 - `policy-ci.yml`: tests, native proofs and host-side wheel hash verification.
 - `runtime.yml`: actual OpenShell sandbox on a hosted Ubuntu runner. Main only.
 - `candidate-review.yml`: candidate-only PR proof against the base branch policy.
@@ -58,6 +59,7 @@ OpenShell runtime is pinned to **0.1.12** (published Linux Docker driver); prove
 
 ## Files
 
+- `agent-demo/`: the agent task and optional OpenCode setup.
 - `policies/dependency/`: initial policy, narrow candidate, broad candidate and ceiling.
 - `scripts/live_dependency.py`: runtime workflow.
 - `lab.py`, `proposals/`, `changes/`: simulated review and approval.
@@ -65,7 +67,7 @@ OpenShell runtime is pinned to **0.1.12** (published Linux Docker driver); prove
 
 ## Scope
 
-Deterministic curl workload, no model or provider credentials. The trusted CI workflow approves one fixed fixture, not arbitrary requests. The PR-specific job has not yet been tested through a hosted PR. No production deployment.
+The main demo runs a local Qwen model with a small set of tools; the separate runtime test uses deterministic curl commands. Neither uses provider credentials. The trusted CI workflow approves one fixed fixture, not arbitrary requests. The optional PR-specific job has not been tested through a hosted PR. No production deployment.
 
 Proof checks containment; runtime logs verify enforcement. The lab does not replace independent authorization, protected review or cloud IAM.
 
