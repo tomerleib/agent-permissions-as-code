@@ -12,7 +12,7 @@ The live workflow uses an explicitly fixed and pre-reviewed candidate SHA-256. T
 
 If the live job passes, the artifact includes before and after native effective policies, proof reports, actual sandbox curl results, native denial log records, Advisor proposal and pending evidence, review diff and approval fixture manifest, hash result and a concise outcome JSON. It does not contain gateway private certificates, the downloaded wheel, model output or company data.
 
-Expected final log marker (not an observed result until a hosted run really completes):
+Observed final marker in successful hosted run [51442250634](https://github.com/tomerleib/agent-permissions-as-code/actions/runs/51442250634):
 
 ```
 [LIVE PASS] runtime denied before, native advisor pending, fixed fixture applied, exact wheel verified, broader access still denied
@@ -29,6 +29,6 @@ The workflow uses:
 - the included Dockerfile with Ubuntu 24.04 and curl;
 - the local fixture already described in DEPENDENCY.md.
 
-The cloud build environment lacks Docker. Offline CLI policy lint and native proof were verified, but local native standalone gateway startup correctly reported the missing Docker compute driver in the standalone archive. First hosted attempt also failed because the official v0.1.14 gateway image lacked the Docker driver. The hosted configuration deliberately uses v0.1.12, the prior Linux release with an official checksum-verifiable matching Docker driver, and runs the gateway on a disposable host with Docker. This does not change the isolation policy. No hosted result is supplied until actual Actions evidence is available.
+The cloud build environment lacks Docker. Offline CLI policy lint and native proof were verified, but local native standalone gateway startup correctly reported the missing Docker compute driver in the standalone archive. First hosted attempt also failed because the official v0.1.14 gateway image lacked the Docker driver. The hosted configuration deliberately uses v0.1.12, the prior Linux release with an official checksum-verifiable matching Docker driver, and runs the gateway on a disposable host with Docker. This does not change the isolation policy. The actual final hosted result is PASS; see [evidence/HOSTED-CI.md](../evidence/HOSTED-CI.md).
 
 References: [OpenShell pinned runtime release](https://github.com/ai-openshell/openshell/releases/tag/v0.1.12), [prover release](https://github.com/ai-openshell/openshell/releases/tag/v0.1.14), [container gateway deployment](https://docs.nvidia.com/openshell/v0.1.14/how-it-works/gateways/container-deployment), [supported runtimes](https://docs.nvidia.com/openshell/v0.1.14/how-it-works/sandboxes/runtimes), [native Advisor](https://docs.nvidia.com/openshell/v0.1.14/how-it-works/policies/advisor).

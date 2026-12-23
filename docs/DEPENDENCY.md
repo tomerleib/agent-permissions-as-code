@@ -29,7 +29,7 @@ export OPENSHELL_PROVER="$PWD/.cache/openshell-prover"
 python3 scripts/dependency_evidence.py --out .lab/dependency-review --fetch
 ```
 
-Use a new output directory each run. Omit `--fetch` for a formal-policy-only check without retrieving package bytes. The GitHub Actions workflow runs this same entrypoint with `--fetch`. We executed it locally. No hosted Actions run was performed.
+Use a new output directory each run. Omit `--fetch` for a formal-policy-only check without retrieving package bytes. The GitHub Actions workflow runs this same entrypoint with `--fetch`. The captured local run predates the actual hosted runs. Both final hosted workflows passed; see [actual evidence](../evidence/HOSTED-CI.md).
 
 The native checks answer these specific questions:
 
@@ -61,6 +61,6 @@ After completing RUNTIME.md with your local Docker-backed sandbox, provision a s
 
 Use the same controls from `runtime_smoke.py`: compare base and effective policies, maintain startup/baseline fields, reject drift, use `policy lint`, `policy set --wait` and actual readback, and test allowed and forbidden operations. Do not attach a real Claude provider until you have included its provider-generated rules in the ceiling and rerun the proof. This is deliberately a learning exercise rather than pretending the host-side proof/fetch run exercised a live Claude agent.
 
-In a post, you can accurately state that the native prover caught a broader permission proposal in a local CI run and that a pinned package was fetched and checksum-verified by the test harness. Do not say that Claude was blocked, that a running agent was unable to download the package, or that hosted CI passed until you collect those real logs.
+In a post, you can accurately state that hosted CI rejected a broader policy and that a real OpenShell sandbox blocked the fixed curl workload before the narrowly approved policy change, then retrieved the exact wheel with matching hash while denying the unrelated path. The live workload is deterministic, not Claude or an LLM; fixture approval is pre-authorized in the trusted workflow, not an interactive human click. See the hosted evidence for exact timings and logs.
 
 Sources: [PyPI JSON API](https://docs.pypi.org/api/json/), [published wheel details](https://pypi.org/project/idna/3.10/#files), [OpenShell v0.1.14 Policy Prover](https://docs.nvidia.com/openshell/v0.1.14/how-it-works/policies/prover).
