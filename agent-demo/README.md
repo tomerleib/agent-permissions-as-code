@@ -30,6 +30,6 @@ Return to OpenCode and ask it to resume. Verify that the same sandbox fetches an
 openshell logs apac-agent --source sandbox -g "$LAB_GATEWAY"
 ```
 
-Delete the disposable gateway after the demo. This branch is an interactive integration candidate; no live OpenCode run has yet been verified. The deterministic runtime in main has passed independently.
+Delete the disposable gateway after the demo. OpenCode image/build preflight passed; no live OpenCode model session has been verified. The [keyless local Qwen agent run](https://github.com/tomerleib/agent-permissions-as-code/actions/runs/51457052302) passed end-to-end.
 
 [Official agent quickstart](https://docs.nvidia.com/openshell/v0.1.12/about/run-your-first-agent) · [Policy Advisor](https://docs.nvidia.com/openshell/v0.1.12/how-it-works/policies/advisor)

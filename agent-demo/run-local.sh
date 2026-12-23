@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Disposable hosted runner only.
 set -euo pipefail
-[[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted && "${GITHUB_REF:-}" == refs/heads/demo/agent-permissions ]]
+[[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted && ( "${GITHUB_REF:-}" == refs/heads/demo/agent-permissions || "${GITHUB_REF:-}" == refs/heads/main ) ]]
 cd "$(dirname "$0")/.."
 root="$PWD"
 docker build -f agent-demo/Dockerfile.local -t apac-local-agent .

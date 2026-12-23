@@ -15,9 +15,9 @@ import dependency_evidence as dep
 from live_dependency import Exercise, command_args, intent_policy, network_rule, verify_fixture, FIXTURE_SHA, WHEEL_PATH
 
 def main():
-    if (os.environ.get("GITHUB_ACTIONS"), os.environ.get("RUNNER_ENVIRONMENT"), os.environ.get("GITHUB_REF")) != (
-        "true", "github-hosted", "refs/heads/demo/agent-permissions"):
-        raise RuntimeError("disposable hosted demo branch only")
+    if (os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted"
+        or os.environ.get("GITHUB_REF") not in {"refs/heads/main", "refs/heads/demo/agent-permissions"}):
+        raise RuntimeError("disposable hosted main or demo branch only")
     out = ROOT / ".lab/local-agent"
     out.mkdir(parents=True, exist_ok=False)
     ex = Exercise(SimpleNamespace(gateway="apac-ci", image="apac-local-agent", out=out))
@@ -66,6 +66,7 @@ def main():
             if not denied:
                 raise RuntimeError("native denial not observed")
             print("\n".join(denied), flush=True)
+            (out/"initial-denial.log").write_text("\n".join(denied)+"\n")
             pending = ex.call("rule","get",ex.name,"--status","pending").stdout
             (out/"pending.txt").write_text(pending)
             if WHEEL_PATH not in pending:

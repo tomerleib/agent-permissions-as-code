@@ -1,13 +1,15 @@
-name: AI agent requests and receives one permission
+name: Demo - AI agent requests permission
 on:
   push:
-    branches: [demo/agent-permissions]
+    branches: [main, demo/agent-permissions]
     paths: ['agent-demo/local-*', 'agent-demo/Dockerfile.local', 'agent-demo/run-local.sh', '.github/workflows/local-agent.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   live:
-    name: Run real local Qwen model inside OpenShell
+    name: Agent recovers a dependency with reviewed access
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/demo/agent-permissions'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -20,6 +22,24 @@ jobs:
           bash scripts/install-runtime-ci.sh
       - name: Agent discovers dependency, requests access, reviewer proves and applies, agent resumes
         run: bash agent-demo/run-local.sh
+      - name: Show result and model decisions
+        run: |
+          {
+            echo "## Agent completed the task"
+            echo "Real Qwen 0.5B inference ran inside OpenShell (no credentials). The reviewer applied one pre-approved CI fixture."
+            echo
+            echo '### Model decisions and task outcome'
+            echo '```text'
+            grep -E '^(MODEL|DISCOVERED|BLOCKED|REQUESTED|AGENT FINISHED|BROADER PATH)' .lab/local-agent/agent.log
+            echo '```'
+            echo '### Native OpenShell denials'
+            echo '```text'
+            cat .lab/local-agent/initial-denial.log .lab/local-agent/broader-denial.log
+            echo '```'
+            echo '### Policy proof'
+            echo 'Narrow scope: within boundary. Broad scope: exceeds boundary. Effective policy readback matched the reviewed candidate.'
+            echo 'The actual proof reports, diff and logs are attached below.'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -9,8 +9,13 @@ Agent needs dependency → OpenShell blocks it → agent asks for access
         → reviewer checks exact rule → permission reloads → agent resumes
 ```
 
-- [Interactive OpenCode demo](agent-demo/README.md): integration candidate; requires a free-model API key, not yet run with a real model.
-- Runtime test below: real OpenShell enforcement, already verified with a deterministic workload, no LLM.
+- **[Run the real local-model demo](https://github.com/tomerleib/agent-permissions-as-code/actions/workflows/local-agent.yml):** no API key. Qwen selects tools inside OpenShell; a separate reviewer applies one pre-approved CI fixture. [Verified run](https://github.com/tomerleib/agent-permissions-as-code/actions/runs/51457052302).
+- [Interactive OpenCode demo](agent-demo/README.md): requires a free-model API key; image/build preflight passed, model session not yet verified.
+- Runtime test below: independent deterministic OpenShell enforcement checks.
+
+## Run the demo
+
+Open **Actions → Demo - AI agent requests permission → Run workflow → main**. Open the completed run summary for model choices, native denials and proof results. No secrets or GPU needed.
 
 ## Runtime test
 
