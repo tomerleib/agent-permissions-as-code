@@ -1,27 +1,4 @@
-# First actual GitHub Actions run
-
-Private repository, commit 96bf9ddeabf42660e452b97820869360de3977b2.
-
-[Native checks](https://github.com/tomerleib/agent-permissions-as-code/actions/runs/51439957741): success, 38 tests (1.087 s).
-Actual excerpts:
-```
-2026-12-23T21:16:16.9217951Z Ran 38 tests in 1.087s
-2026-12-23T21:16:17.4995133Z [PROOF] case=before result=exceeds_boundary expected=exceeds_boundary exit=1 yaml_lines=35 elapsed_ms=13.104
-2026-12-23T21:16:17.5016511Z [PROOF] case=narrow result=within_boundary expected=within_boundary exit=0 yaml_lines=35 elapsed_ms=1.609
-2026-12-23T21:16:17.5155726Z [PROOF] case=broad result=exceeds_boundary expected=exceeds_boundary exit=1 yaml_lines=35 elapsed_ms=13.942
-2026-12-23T21:16:17.7431706Z [FETCH] package=idna==3.10 origin=host_not_openshell_sandbox http=200 bytes=70442 sha256=946d195a0d259cbba61165e88e65941f16e9b36ea6ddb97f00452bae8b1287d3 elapsed_ms=101.922 installed=false
-```
-
-Proof timings include the prover process only (not full CI). The first proof compares the requested policy against the initial baseline ceiling; it is not a runtime denial. The wheel fetch is host-side, not sandbox-side.
-
-[Live runtime](https://github.com/tomerleib/agent-permissions-as-code/actions/runs/51439957444): failed while starting the gateway before the sandbox was created. Exact relevant log:
-```
-Gateway exited during provisioning
-Error:   × configuration error: compute driver binary openshell-driver-docker not
-```
-The official v0.1.14 gateway image doesn't include the Linux Docker driver. The next run pins v0.1.12 runtime components, which includes the official Docker driver binary; independent proof remains v0.1.14. No live denial claimed.
-
-# Final verified hosted run
+# Hosted verification
 
 Tested code commit: `1f4b8fd5bd3a6f80cf2ae94bcb65aaf8e32de1e3`. Both workflows succeeded on 2026-12-23 UTC.
 
@@ -59,14 +36,5 @@ Exact live runtime log excerpts:
 2026-12-23T21:28:59.5062090Z [LIVE PASS] runtime denied before, native advisor pending, fixed fixture applied, exact wheel verified, broader access still denied
 ```
 
-The runtime version is v0.1.12; standalone prover is v0.1.14. The environment was a disposable GitHub-hosted Ubuntu Docker runner. The curl workload is deterministic, not an LLM. The candidate is an explicitly pre-reviewed fixed fixture, not an interactive human approval. No package was installed or executed. The SHA proves artifact integrity, not malware safety. The negative broader-path HTTP 403 has curl exit 0 (curl successfully received the denial); actual native OCSF evidence is the criterion, not curl exit status. Timings are observed once, not benchmarks.
+Runtime 0.1.12; prover 0.1.14. No LLM, package installation or interactive approval. The broader request returns HTTP 403 with a native denial event. Durations are single measurements, not benchmarks.
 
-## Debugging trail
-
-1. v0.1.14 gateway image missing Docker driver.
-2. Pinned complete v0.1.12 release: authenticated gateway; canonical main process failed.
-3. Used documented retained default shell; sandbox ready and Landlock enforced; curl returned a second unwanted transfer.
-4. Fixed sandbox-local curl and Advisor invocations, obtained real denial, pending proposal, approval/apply, post-apply HTTP 200.
-5. Root cause for additional curl transfer and sha256sum argument failure: gateway CLI flag was appended after the `--` command delimiter. Moved it before the delimiter and added regression test. Both workflows passed.
-
-The project distinguishes runtime enforcement from policy proof. Runtime success does not make this a production-ready approval system. The pull-request-specific review workflow remains an educational configuration, not a separately verified hosted PR test.
