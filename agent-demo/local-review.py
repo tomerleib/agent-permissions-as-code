@@ -22,6 +22,7 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     ex = Exercise(SimpleNamespace(gateway="apac-ci", image="apac-local-agent", out=out))
     worker = None
+    printed = False
     try:
         verify_fixture(dep.POLICY_DIR / "narrow.yaml", FIXTURE_SHA)
         ex.call("settings","set","--global","--key","proposal_approval_mode","--value","manual","--yes")
@@ -92,15 +93,23 @@ def main():
                 raise RuntimeError("agent did not finish")
         report=log.read_text()
         print(report,flush=True)
+        printed = True
         if "AGENT FINISHED verified wheel "+dep.SHA256 not in report:
             raise RuntimeError("verified wheel hash missing")
-        if not any("/packages/a" in line for line in ex.logs()):
+        for _ in range(15):
+            lines = [line for line in ex.logs() if "/packages/a" in line]
+            if lines:
+                print("\n".join(lines), flush=True)
+                (out/"broader-denial.log").write_text("\n".join(lines)+"\n")
+                break
+            time.sleep(1)
+        else:
             raise RuntimeError("native broader-path denial missing")
         print("PASS: local LLM chose tools, OpenShell denied, scoped permission applied, same agent finished")
     finally:
         if worker is not None and worker.poll() is None:
             worker.terminate()
-        if (out/"agent.log").exists():
+        if not printed and (out/"agent.log").exists():
             print((out/"agent.log").read_text()[-10000:], flush=True)
         if ex.created:
             ex.call("sandbox","delete",ex.name,check=False)
