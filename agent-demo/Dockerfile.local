@@ -1,0 +1,14 @@
+FROM ubuntu:24.04
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates python3 libgomp1 \
+    && rm -rf /var/lib/apt/lists/* && mkdir -p /sandbox /usr/local/share/llama \
+    && chown 1000:1000 /sandbox
+RUN curl -fLsS --max-time 180 https://github.com/ggml-org/llama.cpp/releases/download/b13580/llama-b13580-bin-ubuntu-x64.tar.gz -o /tmp/llama.tgz \
+    && echo '5efec2ff414a3d3ff1755a158a8332442ebd272bcf3e50a6995298c33d4fa05d  /tmp/llama.tgz' | sha256sum -c - \
+    && tar -xzf /tmp/llama.tgz -C /usr/local/share/llama --strip-components=1 \
+    && rm /tmp/llama.tgz && test -x /usr/local/share/llama/llama-completion
+RUN curl -fLsS --max-time 300 https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/df5bf01389a39c743ab467d734bf501681e041c5/qwen2.5-0.5b-instruct-q4_k_m.gguf -o /usr/local/share/llama/model.gguf \
+    && echo '74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db  /usr/local/share/llama/model.gguf' | sha256sum -c -
+ENV LD_LIBRARY_PATH=/usr/local/share/llama HOME=/sandbox
+COPY agent-demo/local-agent.py /usr/local/bin/apac-agent.py
+WORKDIR /sandbox
+USER 1000:1000

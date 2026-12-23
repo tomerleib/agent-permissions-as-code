@@ -1,0 +1,29 @@
+name: AI agent requests and receives one permission
+on:
+  push:
+    branches: [demo/agent-permissions]
+    paths: ['agent-demo/local-*', 'agent-demo/Dockerfile.local', 'agent-demo/run-local.sh', '.github/workflows/local-agent.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    name: Run real local Qwen model inside OpenShell
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned OpenShell and policy prover
+        run: |
+          bash scripts/install-prover.sh
+          bash scripts/install-runtime-ci.sh
+      - name: Agent discovers dependency, requests access, reviewer proves and applies, agent resumes
+        run: bash agent-demo/run-local.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agent-decision-and-policy-evidence
+          path: .lab/local-agent
+          include-hidden-files: true
+          if-no-files-found: warn
