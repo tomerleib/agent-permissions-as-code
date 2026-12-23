@@ -1,4 +1,4 @@
-"""Agent Permissions as Code: deterministic, restricted lab (not a security boundary)."""
+"""Local policy review simulator."""
 from __future__ import annotations
 import argparse
 import copy
@@ -47,7 +47,7 @@ def load(path):
 def write(path, obj):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    # atomic replace, so the simulated state never contains a partial file
+    # Atomic replacement prevents partial state files.
     fd, temp = tempfile.mkstemp(dir=path.parent, prefix=".write-")
     try:
         with os.fdopen(fd, "w") as out:
@@ -67,16 +67,14 @@ def endpoint(policy):
     return policy["network_policies"][RULE]["endpoints"][0]
 
 def permissions(policy):
-    """Strict subset: same exact startup fields, one endpoint/binary, explicit REST rules.
-    Refuse every other shape; a simulation must not silently model new features.
-    """
+    """Model only the fixed REST endpoint and its explicit rules."""
     try:
         copy_policy = copy.deepcopy(policy)
         rules = endpoint(copy_policy).pop("rules")
         reference = baseline()
         endpoint(reference).pop("rules")
         if copy_policy != reference:
-            raise LabError("unsupported policy shape: only mock endpoint's REST allow list may change")
+            raise LabError("only the mock REST allow list may change")
         if not isinstance(rules, list):
             raise LabError("rules must be a list")
         pairs = set()
@@ -108,7 +106,7 @@ def check_local(candidate, bound):
     delta = sorted(permissions(candidate) - permissions(bound))
     return {"engine": "simulation", "result": "exceeds_boundary" if delta else "within_lab_subset",
             "counterexamples": [f"{m} {p}" for m, p in delta],
-            "note": "Educational exact-match subset, NOT the OpenShell policy prover."}
+            "note": "Exact-match simulation."}
 
 def verify_native_result(code, stdout):
     try:
@@ -130,7 +128,7 @@ def verify_native_result(code, stdout):
 def native_check(candidate, boundary, executable=None):
     binary = executable or os.environ.get("OPENSHELL_PROVER", "openshell-prover")
     if not shutil.which(binary):
-        raise LabError("native openshell-prover missing; install pinned v0.1.14; no fallback")
+        raise LabError("openshell-prover 0.1.14 required")
     with tempfile.TemporaryDirectory() as d:
         cand, bound = Path(d) / "candidate.yaml", Path(d) / "boundary.yaml"
         write(cand, candidate)
@@ -173,7 +171,7 @@ def validate_bundle(directory, base=None, bound=None):
     request = load(directory / "proposal.json")
     candidate = load(directory / "candidate.yaml")
     if load(directory / "base.yaml") != base or candidate != proposal_candidate(base, request):
-        raise LabError("bundle candidate or base no longer matches proposal/trusted base")
+        raise LabError("candidate or base changed")
     manifest = expected_manifest(base, candidate, request, bound)
     if load(directory / "manifest.json") != manifest:
         raise LabError("bundle manifest mismatch")
@@ -183,9 +181,7 @@ def check_bundle(directory, engine, base=None, bound=None):
     bound = ceiling() if bound is None else bound
     candidate, manifest = validate_bundle(directory, base, bound)
     local = check_local(candidate, bound)
-    # Do not bypass native check for broad cases: show the real prover's counterexample.
     report = local if engine == "simulation" else native_check(candidate, bound)
-    # Native proof must also agree with our restricted lab invariant.
     if engine == "native":
         if (report["result"] == "within_boundary") != (local["result"] == "within_lab_subset"):
             raise LabError("native check disagrees with lab invariant")
@@ -201,8 +197,7 @@ def approve(directory, engine, token):
     manifest = report["manifest"]
     if token != manifest["candidate_sha256"]:
         raise LabError("approval must identify the full candidate digest")
-    approval = {"manifest": manifest, "engine": engine,
-                "statement": "Operator reviewed this exact candidate in this educational lab."}
+    approval = {"manifest": manifest, "engine": engine}
     write(Path(directory) / "approval.json", approval)
     return approval
 
@@ -212,14 +207,16 @@ def apply_simulated(directory, state, engine):
         raise LabError("run init before apply")
     current = load(state)
     if current != baseline():
-        raise LabError("live simulated state drifted or change already applied; rebuild proposal")
+        raise LabError("state changed; rebuild proposal")
     report = check_bundle(directory, engine, current)
     if not passed(report):
         raise LabError("candidate blocked")
-    approved = load(Path(directory) / "approval.json")
-    if approved != {"manifest": report["manifest"], "engine": engine,
-                    "statement": "Operator reviewed this exact candidate in this educational lab."}:
-        raise LabError("missing/mismatched approval for candidate, boundary, base or engine")
+    approval_path = Path(directory) / "approval.json"
+    if not approval_path.exists():
+        raise LabError("approval missing")
+    approved = load(approval_path)
+    if approved != {"manifest": report["manifest"], "engine": engine}:
+        raise LabError("approval missing or stale")
     candidate, _ = validate_bundle(directory, current)
     write(state, candidate)
     return {"result": "applied_to_simulated_state_only", "candidate_sha256": digest(candidate)}

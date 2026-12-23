@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-"""Reproducible CI gate + optional actual read-only PyPI fetch.
-No LLM invocation, live OpenShell gateway, or package installation.
-"""
+"""Check dependency policies and optionally fetch the pinned wheel on the host."""
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -37,7 +35,6 @@ def validate_metadata(payload):
     return match
 
 def fetch(url):
-    # Only exact hard-coded endpoints. Read bytes without installing/importing the wheel.
     if url not in {METADATA_URL,ARTIFACT_URL}:
         raise lab.LabError("refusing unrecognized URL")
     with tempfile.TemporaryDirectory() as d:
@@ -68,7 +65,7 @@ def validate_artifact(data, expected_size):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out",type=Path,required=True)
-    parser.add_argument("--fetch",action="store_true",help="actually fetch exact public PyPI metadata and pinned wheel, never execute/install")
+    parser.add_argument("--fetch",action="store_true",help="fetch and verify the pinned wheel")
     args=parser.parse_args()
     args.out.mkdir(parents=True)
     logs=[]
@@ -78,13 +75,12 @@ def main():
     try:
         binary=shutil.which(os.environ.get("OPENSHELL_PROVER","openshell-prover"))
         if not binary:
-            raise lab.LabError("native prover missing; no simulation fallback")
+            raise lab.LabError("native prover required")
         version=subprocess.run([binary,"--version"],capture_output=True,text=True,timeout=5,check=True).stdout.strip()
         if version != "openshell-prover "+lab.VERSION:
             raise lab.LabError("wrong native prover version")
-        log(f"[ENV] host={platform.system()}-{platform.machine()} python={platform.python_version()} prover={lab.VERSION} execution_context={'github-actions-env' if os.environ.get('GITHUB_ACTIONS')=='true' else 'local-ci-entrypoint'} sandbox=not_run llm=not_run")
-        log(f"[REQUEST] package={PACKAGE} registry=pypi.org artifact_host=files.pythonhosted.org requester=deterministic_harness")
-        log(f"[REQUEST] method=GET url={ARTIFACT_URL}")
+        log(f"[ENV] {platform.system()}-{platform.machine()} prover={lab.VERSION} scope=host")
+        log(f"[PACKAGE] {PACKAGE} registry=pypi.org")
         comparisons=[("before","narrow","initial","exceeds_boundary"),
                      ("narrow","narrow","ceiling","within_boundary"),
                      ("broad","broad","ceiling","exceeds_boundary")]
@@ -103,8 +99,6 @@ def main():
                 cx=result["counterexample"]
                 log(f"[COUNTEREXAMPLE] case={name} method={cx['method']} host={cx['host']} path={cx['path']}")
                 outcomes[name]["counterexample"]=cx
-        log("[GATE] baseline=insufficient narrow=inside_ceiling broad=outside_ceiling runtime_enforcement=not_tested")
-        # This is a deliberate CI fixture for a known public read, not a runtime policy apply.
         fetch_report=None
         if args.fetch:
             metadata_data,metadata_ms=fetch(METADATA_URL)
@@ -116,12 +110,12 @@ def main():
                           "installed":False,"executed":False,"network_origin":"host_not_openshell_sandbox"}
             log(f"[FETCH] package={PACKAGE} origin=host_not_openshell_sandbox http=200 bytes={len(data)} sha256={actual} elapsed_ms={wheel_ms:.3f} installed=false")
         else:
-            log("[FETCH] skipped (add --fetch to retrieve exact public artifact; not required for native proof)")
+            log("[FETCH] skipped")
         summary={"recorded_utc":datetime.now(timezone.utc).isoformat(),"prover":version,
                  "execution_context":"github-actions-env" if os.environ.get("GITHUB_ACTIONS")=="true" else "local-ci-entrypoint",
                  "sandbox_executed":False,"llm_executed":False,"package":PACKAGE,"proofs":outcomes,"fetch":fetch_report}
         (args.out/"summary.json").write_text(json.dumps(summary,indent=2)+"\n")
-        log("[PASS] native proof and requested fetch checks complete; no runtime denial or hosted CI claim")
+        log("[PASS] host checks")
         return 0
     except (lab.LabError, OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         log(f"[FAILED] {exc}")

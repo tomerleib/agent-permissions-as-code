@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   live:
-    # Never run agent workloads from an untrusted PR or on a self-hosted runner.
+    # Only a trusted main branch can run the live test.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -18,11 +18,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install pinned OpenShell standalone tools
+      - name: Install OpenShell
         run: |
           bash scripts/install-prover.sh
           bash scripts/install-runtime-ci.sh
-      - name: Native package deny, proposal, approved fixture apply, retry
+      - name: Run sandbox test
         run: bash scripts/run-live-ci.sh
       - uses: actions/upload-artifact@v4
         if: always()

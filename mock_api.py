@@ -1,4 +1,4 @@
-"""A deliberately unprotected, synthetic API. Never use this server in production."""
+"""Mock API for the local policy fixtures. No authentication."""
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -33,7 +33,6 @@ class MockHandler(BaseHTTPRequestHandler):
         if self.path == "/deploy":
             with self.server.lock:
                 self.server.deploy_attempts += 1
-            # No real deployment and no credentials.
             self.send_json(200, {"service": "synthetic-demo", "simulation": "would_deploy"})
         else:
             self.send_json(404, {"error": "unknown mock route"})
@@ -49,8 +48,8 @@ if __name__ == "__main__":
     parser.add_argument("--bind", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=18080)
     args = parser.parse_args()
-    if args.bind == "0.0.0.0":
-        parser.error("choose a specific Docker-reachable interface; no wildcard listener")
+    if args.bind in {"0.0.0.0", "::"}:
+        parser.error("wildcard bind is not allowed")
     with make_server(args.bind, args.port) as server:
         print(f"Synthetic API listening on {args.bind}:{args.port}", flush=True)
         server.serve_forever()

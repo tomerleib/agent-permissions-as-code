@@ -1,7 +1,5 @@
 # Notice
 
-This demonstration repository contains original educational code and synthetic policy fixtures. It bundles no OpenShell executables, third-party package binaries, private credentials, company records, or live account data.
+This repository contains code and policy fixtures. OpenShell binaries and dependencies are downloaded from upstream; their licenses apply.
 
-The setup scripts retrieve OpenShell and base container dependencies from the identified upstream release sources. Their respective licenses apply to those downloaded dependencies. The public PyPI artifact is downloaded solely for checksum validation and is not distributed in this repository.
-
-No repository-wide open-source license has yet been selected by the owner. Choose a suitable license before offering third parties reuse rights.
+No repository license has been selected.
