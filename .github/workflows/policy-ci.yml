@@ -12,16 +12,18 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install checksum-verified standalone OpenShell prover
+      - name: Install prover
         run: bash scripts/install-prover.sh
-      - name: Unit tests and native checker integration
-        run: OPENSHELL_PROVER="$PWD/.cache/openshell-prover" python -m unittest discover -s tests -v
-      - name: Proof and demo through command line
+      - name: Tests
+        run: OPENSHELL_PROVER="$PWD/.cache/openshell-prover" python -m unittest discover -s tests -q
+      - name: Review demo
         run: OPENSHELL_PROVER="$PWD/.cache/openshell-prover" python scripts/demo.py --engine native --test-only --out .lab/ci
-      - name: Dependency permission proof and public wheel integrity
+      - name: Dependency proof
         run: OPENSHELL_PROVER="$PWD/.cache/openshell-prover" python scripts/dependency_evidence.py --out .lab/dependency-ci --fetch
       - uses: actions/upload-artifact@v4
         with:

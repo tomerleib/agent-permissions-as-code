@@ -1,4 +1,4 @@
-"""Review a candidate document as data using trusted code and ceiling."""
+"""Prove a candidate against the policy ceiling."""
 import argparse
 from pathlib import Path
 import sys

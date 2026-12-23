@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# v0.1.12 supplies an official Docker driver, absent from v0.1.14 Linux release.
-# Keep standalone v0.1.14 prover separate; all runtime components match v0.1.12.
+# v0.1.12 includes the published Linux Docker driver.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ "$(uname -s)-$(uname -m)" = Linux-x86_64 ]]

@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Fresh GitHub-hosted runner only: use the release with a published Docker driver.
+# Disposable hosted runner only.
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted && "${GITHUB_REF:-}" == refs/heads/main ]]
 cd "$(dirname "$0")/.."
 root="$PWD"
-docker version
 docker build -t apac-curl:local .
 export PATH="$root/.cache/runtime:$root/.cache:$PATH" OPENSHELL_PROVER="$root/.cache/openshell-prover"
 test "$(openshell --version)" = "openshell 0.1.12"
@@ -22,7 +21,9 @@ openshell-gateway --compute-driver docker --bind-address 127.0.0.1 --port 17670 
   --db-url "sqlite:$state/gateway.db" --enable-mtls-auth true > "$state/gateway.log" 2>&1 &
 gateway_pid=$!
 cleanup() {
-  grep -Ei 'error|failed|fatal|panic' "$state/gateway.log" | sed -E 's/[A-Za-z0-9_=-]{40,}/[redacted]/g' | tail -30 >&2 || true
+  if [ "$?" -ne 0 ]; then
+    grep -Ei 'error|failed|fatal|panic' "$state/gateway.log" | sed -E 's/[A-Za-z0-9_=-]{40,}/[redacted]/g' | tail -30 >&2 || true
+  fi
   kill "$gateway_pid" >/dev/null 2>&1 || true
   wait "$gateway_pid" >/dev/null 2>&1 || true
 }

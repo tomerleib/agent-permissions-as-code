@@ -1,5 +1,5 @@
 #!/bin/sh
-# Executed inside the actual sandbox. Fixed allowed input selectors only.
+# Run in the sandbox image.
 set -eu
 case "${1:-}" in
   advisor) exec /usr/bin/curl -q -sS --max-time 25 -H 'Content-Type: application/json' --data-binary @- --write-out '\n%{http_code}' --url http://policy.local/v1/proposals ;;

@@ -1,4 +1,4 @@
-"""Run deterministic workflow through the same CLI used in the README."""
+"""Run the local review and approval exercise."""
 import argparse
 from pathlib import Path
 import json
@@ -19,8 +19,8 @@ def call(*args, expect=0):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine", choices=["simulation", "native"], default="simulation")
-    parser.add_argument("--out", type=Path, help="retain evidence under this new directory")
-    parser.add_argument("--test-only", action="store_true", help="simulate human approval for CI only; cannot talk to a gateway")
+    parser.add_argument("--out", type=Path, help="output directory (must be new)")
+    parser.add_argument("--test-only", action="store_true", help="supply the test approval")
     args = parser.parse_args()
     temp = None
     if args.out:
@@ -40,16 +40,19 @@ def main():
     (out/"narrow-proof.json").write_text(json.dumps(ok,indent=2)+"\n")
     (out/"broad-proof.json").write_text(json.dumps(bad,indent=2)+"\n")
     print("NARROW:",ok["result"])
-    print("BROAD:",bad["result"],bad.get("counterexample",bad.get("counterexamples")))
+    witness = bad.get("counterexample")
+    print("BROAD:", bad["result"])
+    if witness:
+        print("Counterexample:", witness["method"], witness["path"])
     print("REVIEW DIFF:\n"+(narrow/"review.diff").read_text())
     call("apply",narrow,"--state",state,"--engine",args.engine,expect=2)
     print("Candidate digest:",ok["manifest"]["candidate_sha256"])
-    token = ok["manifest"]["candidate_sha256"] if args.test_only else input("Type the full reviewed digest to approve the simulated state change: ").strip()
+    token = ok["manifest"]["candidate_sha256"] if args.test_only else input("Approve candidate SHA-256: ").strip()
     call("approve",narrow,"--engine",args.engine,"--digest",token)
     call("apply",narrow,"--state",state,"--engine",args.engine)
     print("AFTER GET /metrics:",call("probe",state,"GET","/metrics")["result"])
     print("AFTER POST /deploy:",call("probe",state,"POST","/deploy")["result"])
-    print("PASS: simulation only; native proof, if selected, does not prove live enforcement.")
+    print("PASS: local state updated")
     if temp:
         temp.cleanup()
 

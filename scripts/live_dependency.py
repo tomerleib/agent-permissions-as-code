@@ -1,6 +1,4 @@
-"""Actual OpenShell runtime smoke, one pre-reviewed public dependency fixture.
-No LLM, provider credentials, arbitrary agent actions, or production access.
-"""
+"""Run the pinned package permission test in a disposable sandbox."""
 from pathlib import Path
 import argparse
 import copy
@@ -16,8 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import lab
 import dependency_evidence as dep
 
-# This is the reviewed static candidate, not a digest calculated from untrusted
-# agent text at runtime. A main-branch workflow authorizes ONLY this fixture.
+# Approval is bound to the fixture bytes, not the submitted proposal.
 FIXTURE_SHA = "33aee73d41b4281869014c4e11e4daec812c5df01cd6e0f0194d5768935dfeef"
 WHEEL_PATH = dep.ARTIFACT_URL.removeprefix("https://files.pythonhosted.org")
 META_PATH = dep.METADATA_URL.removeprefix("https://pypi.org")
@@ -30,7 +27,7 @@ def network_rule(host, path):
             "protocol":"rest","enforcement":"enforce","rules":[{"allow":{"method":"GET","path":path}}]}]}
 
 def intent_policy(effective, mode):
-    """Keep actual startup fields intact; reconstruct the trusted network intent."""
+    """Rebuild the network policy without changing startup fields."""
     p=copy.deepcopy(effective)
     p["network_policies"]={"pypi_metadata":network_rule("pypi.org",META_PATH)}
     if mode!="initial":
@@ -40,7 +37,7 @@ def intent_policy(effective, mode):
 def verify_fixture(path, approval):
     actual=hashlib.sha256(path.read_bytes()).hexdigest()
     if actual!=FIXTURE_SHA or approval!=FIXTURE_SHA:
-        raise lab.LabError("unreviewed static fixture, no apply")
+        raise lab.LabError("fixture digest mismatch")
     return actual
 
 def command_args(gateway, args):
@@ -60,7 +57,7 @@ class Exercise:
         try:
             p=subprocess.run(cmd,capture_output=True,text=True,timeout=timeout,input=stdin)
         except subprocess.TimeoutExpired as exc:
-            raise lab.LabError(f"timeout in {args[:3]}; no blind retry") from exc
+            raise lab.LabError(f"timeout: {args[:3]}") from exc
         if check and p.returncode:
             raise lab.LabError(f"OpenShell {args[:3]} exit {p.returncode}: {p.stderr.strip()} {p.stdout.strip()}")
         return p
@@ -84,7 +81,6 @@ class Exercise:
 
     def logs(self):
         p=self.call("logs",self.name,"--source","sandbox","--since","10m","-n","500",check=False)
-        # Only public test network denial lines, not ambient gateway diagnostics.
         return [line for line in p.stdout.splitlines() if "DENIED" in line and
                 ("files.pythonhosted.org" in line or "pypi.org" in line)]
 
@@ -95,8 +91,6 @@ class Exercise:
     def get(self,url,expected,name):
         prior=set(self.logs())
         started=time.perf_counter()
-        # Call a fixed image-local script with a single simple selector. This avoids
-        # relying on CLI relay shell serialization of multi-option curl argv.
         case={dep.METADATA_URL:"metadata",dep.ARTIFACT_URL:"wheel",BROAD_TEST_URL:"broader"}[url]
         p=self.exec("/usr/local/bin/apac-fetch",case,check=False)
         ms=(time.perf_counter()-started)*1000
@@ -110,7 +104,7 @@ class Exercise:
             return
         if status=="200":
             raise lab.LabError("forbidden request unexpectedly reached upstream")
-        # Require a new native deny event. Host/network/TLS failure alone is not proof.
+        # A transport failure alone is not a policy denial.
         needle="/packages/a" if url==BROAD_TEST_URL else "files.pythonhosted.org"
         for _ in range(10):
             lines=[x for x in self.logs() if x not in prior and needle in x]
@@ -125,8 +119,7 @@ class Exercise:
 
     def run(self):
         verify_fixture(dep.POLICY_DIR/"narrow.yaml",self.args.approve_fixture_sha)
-        # This job is a dedicated ephemeral runner with a fresh gateway. Do not
-        # call global settings on a shared gateway. The bootstrap checks context.
+        # Global settings are safe only on this disposable gateway.
         self.call("settings","set","--global","--key","proposal_approval_mode","--value","manual","--yes")
         self.call("settings","set","--global","--key","agent_policy_proposals_enabled","--value","true","--yes")
         self.call("policy","lint",str(dep.POLICY_DIR/"initial.yaml"))
@@ -134,21 +127,18 @@ class Exercise:
                   "--policy",str(dep.POLICY_DIR/"initial.yaml"),"--no-auto-providers",
                   "--approval-mode","manual","--detach",timeout=240)
         self.created=True
-        # Read actual sandbox state before any curl claim. Detach can return
-        # during provisioning; an Error phase is never treated as network denial.
         for _ in range(30):
             state=self.call("sandbox","get",self.name).stdout
             (self.args.out/"sandbox-state.txt").write_text(state)
-            if "Error" in state or "Failed" in state:
+            if any(line.strip() == "Phase: Error" for line in state.splitlines()):
                 raise lab.LabError("sandbox provisioning failed: "+state)
-            if "Ready" in state:
+            if any(line.strip() == "Phase: Ready" for line in state.splitlines()):
                 break
             time.sleep(2)
         else:
             raise lab.LabError("sandbox did not become Ready")
         settings=self.call("settings","get",self.name).stdout
         (self.args.out/"approval-mode.txt").write_text(settings)
-        # Verify effective mode; ambiguity aborts rather than granting automatically.
         if not any("proposal_approval_mode" in line and "manual" in line.lower() for line in settings.splitlines()):
             raise lab.LabError("effective manual proposal approval not verified")
         base=self.effective(base=True)
@@ -161,14 +151,13 @@ class Exercise:
         self.save("effective-before.yaml",current)
         self.get(dep.METADATA_URL,"allowed","baseline-metadata")
         self.get(dep.ARTIFACT_URL,"denied","before")
-        # A deterministic requester submits the actual native advisor API request.
         rule=network_rule("files.pythonhosted.org",WHEEL_PATH)
         proposal={"intent_summary":"Fetch the pinned public idna 3.10 wheel; only this GET",
                   "operations":[{"addRule":{"ruleName":"pypi_wheel","rule":rule}}]}
         self.save("native-proposal.json",proposal)
         p=self.exec("/usr/local/bin/apac-fetch","advisor",
                   stdin=json.dumps(proposal),check=False)
-        body,sep,code=p.stdout.rstrip().rpartition("\n")
+        body,_,code=p.stdout.rstrip().rpartition("\n")
         self.save("advisor-response.json",{"http_status":code,"body":body,"returncode":p.returncode})
         if p.returncode or code not in {"200","201","202"}:
             raise lab.LabError("native advisor did not accept proposal")
@@ -177,8 +166,7 @@ class Exercise:
         if "files.pythonhosted.org" not in pending.stdout or WHEEL_PATH not in pending.stdout:
             raise lab.LabError("exact native proposal was not observed pending")
         print("[LIVE ADVISOR] exact artifact permission observed pending; no auto-approval",flush=True)
-        # Build candidate from requested rule and actual effective base. Build
-        # ceiling independently from known reviewed fixture. No other grants.
+        # Construct the candidate and ceiling independently.
         candidate=copy.deepcopy(current)
         candidate["network_policies"]["pypi_wheel"]=rule
         ceiling=intent_policy(current,"narrow")
@@ -187,15 +175,13 @@ class Exercise:
         self.prove(broad,ceiling,"broad","exceeds_boundary")
         diff="".join(difflib.unified_diff(lab.canonical(current).splitlines(True),
                    lab.canonical(candidate).splitlines(True),fromfile="before",tofile="narrow"))
-        print(diff,flush=True)
         (self.args.out/"review.diff").write_text(diff)
         manifest={"fixture_file_sha256":FIXTURE_SHA,"base_sha256":lab.digest(current),
             "candidate_sha256":lab.digest(candidate),"ceiling_sha256":lab.digest(ceiling),
-            "approval_source":"explicit fixed fixture in trusted main workflow; NOT interactive human review",
+            "approval_source":"pinned CI fixture",
             "sandbox":self.name}
         self.save("approved-fixture.json",manifest)
-        # Now deliberately apply only the approved fixed fixture adapted to
-        # current startup state. Never approve auto-generated broad draft chunks.
+        # Check for drift before applying the reviewed snapshot.
         if self.effective()!=current or self.effective(base=True)!=current:
             raise lab.LabError("policy drift detected before apply")
         self.prove(candidate,ceiling,"recheck")
@@ -220,7 +206,7 @@ class Exercise:
             "runtime_enforcement":True,"native_advisor_pending":True,"exact_fixture_apply":True,
             "artifact_hash":sha,"llm":False,"package_installed":False,
             "approval_source":manifest["approval_source"]})
-        print("[LIVE PASS] runtime denied before, native advisor pending, fixed fixture applied, exact wheel verified, broader access still denied",flush=True)
+        print("[LIVE PASS] wheel verified; broader path denied",flush=True)
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -231,11 +217,13 @@ def main():
     args=parser.parse_args()
     if (os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get("RUNNER_ENVIRONMENT")!="github-hosted"
         or os.environ.get("GITHUB_REF")!="refs/heads/main"):
-        parser.error("live noninteractive mode is restricted to trusted main on disposable GitHub-hosted runner")
+        parser.error("requires GitHub-hosted main runner")
     args.out.mkdir(parents=True,exist_ok=False)
     exercise=Exercise(args)
+    passed = False
     try:
         exercise.run()
+        passed = True
         return 0
     except (lab.LabError,OSError,ValueError,KeyError,IndexError,subprocess.SubprocessError) as exc:
         print(f"[LIVE FAILED] {exc}",file=sys.stderr,flush=True)
@@ -243,20 +231,12 @@ def main():
         return 2
     finally:
         if exercise.created:
-            logs=exercise.call("logs",exercise.name,"--source","sandbox","--since","10m","-n","100",check=False)
-            # Only trusted lab workload, no user credentials; retain errors.
-            with (exercise.args.out/"sandbox-diagnostics.txt").open("w") as report:
-                report.write("\n".join(line for line in (logs.stdout+"\n"+logs.stderr).splitlines() if any(word in line.lower() for word in ("error","failed","fatal","panic")))[:12000])
-            # Inspect only disposable lab containers before deletion. No code is
-            # executed inside a container via Docker, only native diagnostics.
-            listing=subprocess.run(["docker","ps","-a","--format","{{.ID}} {{.Names}}"],capture_output=True,text=True)
-            for row in listing.stdout.splitlines():
-                if exercise.name not in row:
-                    continue
-                container=row.split()[0]
-                diagnostics=subprocess.run(["docker","logs","--tail","100",container],capture_output=True,text=True)
-                with (exercise.args.out/"sandbox-diagnostics.txt").open("a") as report:
-                    report.write("\n"+row+"\n"+"\n".join(line for line in (diagnostics.stdout+"\n"+diagnostics.stderr).splitlines() if any(word in line.lower() for word in ("error","failed","fatal","panic","denied","landlock","seccomp")))[:12000])
-            exercise.call("sandbox","delete",exercise.name,check=False)
+            try:
+                if not passed:
+                    diagnostics = exercise.call("logs", exercise.name, "--source", "sandbox",
+                                                "--since", "10m", "-n", "100", check=False)
+                    (args.out / "sandbox-diagnostics.txt").write_text(diagnostics.stdout[-12000:])
+            finally:
+                exercise.call("sandbox", "delete", exercise.name, check=False)
 if __name__=="__main__":
     raise SystemExit(main())
